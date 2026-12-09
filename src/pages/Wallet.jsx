@@ -107,7 +107,7 @@ const Wallet = () => {
         date: new Date().toISOString().split('T')[0]
       });
 
-      showToast(`Successfully add ${addAmount} in your wallet`);
+      showToast(`Successfully added ₹${Number(addAmount).toLocaleString('en-IN')} to your wallet`);
       setShowAddModal(false);
       setAddAmount('');
       fetchWalletData(user.uid, true);
@@ -230,8 +230,11 @@ const Wallet = () => {
           senderUid={auth.currentUser.uid}
           senderBalance={balance}
           onClose={() => setShowSendModal(false)}
-          onSuccess={() => {
+          onSuccess={(amt) => {
             setShowSendModal(false);
+            if (amt) {
+              showToast(`Successfully sent ₹${Number(amt).toLocaleString('en-IN')}!`);
+            }
             fetchWalletData(auth.currentUser.uid, true);
           }}
         />

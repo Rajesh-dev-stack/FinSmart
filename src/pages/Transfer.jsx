@@ -213,7 +213,7 @@ const Transfer = () => {
           onSuccess={(amt) => {
             setShowSendModal(false);
             setSelectedPayee(null);
-            showToast(`Successfully sent ${amt}!`);
+            showToast(`Successfully sent ₹${Number(amt).toLocaleString('en-IN')}!`);
             // balance updates automatically in Wallet, but in Transfer we manually fetch on mount.
             // Let's just update local balance manually.
             setBalance(prev => prev - Number(amt));
