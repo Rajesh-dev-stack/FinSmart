@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Settings } from 'lucide-react';
 import { auth } from '../firebase/firebaseClient';
-import { updateEmail, reauthenticateWithCredential, EmailAuthProvider } from 'firebase/auth';
 import { updateAuthProfile } from '../firebase/authFunctions';
 import { getUser, generateUniqueFinSmartId, updateUserProfile } from '../firebase/dbFunctions';
 import './Profile.css';
@@ -13,16 +12,6 @@ const Profile = ({ onProfileUpdate }) => {
   const [name, setName]         = useState('');
   const [saving, setSaving]     = useState(false);
   const [message, setMessage]   = useState(null);
-
-  // Settings Menu
-  const [showEmailModal, setShowEmailModal] = useState(false);
-
-  // Email change states
-  const [newEmail, setNewEmail]               = useState('');
-  const [currentPassword, setCurrentPassword] = useState('');
-  const [emailSaving, setEmailSaving]         = useState(false);
-
-  // Password reset state
 
   const navigate = useNavigate();
   const isEmailProvider = auth?.currentUser?.providerData?.[0]?.providerId === 'password';
@@ -64,42 +53,6 @@ const Profile = ({ onProfileUpdate }) => {
       showMsg('Failed to update profile.', 'error');
     } finally { setSaving(false); }
   };
-
-
-
-  /*  Change Email  */
-  const handleEmailChange = async (e) => {
-    e.preventDefault();
-    if (!newEmail.trim()) { showMsg('Please enter a new email address.', 'error'); return; }
-    if (!currentPassword) { showMsg('Please enter your current password to verify.', 'error'); return; }
-    setEmailSaving(true);
-    try {
-      const user = auth.currentUser;
-      // Re-authenticate first
-      const credential = EmailAuthProvider.credential(user.email, currentPassword);
-      await reauthenticateWithCredential(user, credential);
-      // Update email
-      await updateEmail(user, newEmail.trim());
-      showMsg(`Email changed to ${newEmail.trim()} successfully!`);
-      setShowEmailModal(false);
-      setNewEmail('');
-      setCurrentPassword('');
-    } catch (err) {
-      const c = err.code;
-      if (c === 'auth/wrong-password' || c === 'auth/invalid-credential')
-        showMsg('Current password is incorrect.', 'error');
-      else if (c === 'auth/email-already-in-use')
-        showMsg('This email is already in use by another account.', 'error');
-      else if (c === 'auth/invalid-email')
-        showMsg('Please enter a valid email address.', 'error');
-      else if (c === 'auth/requires-recent-login')
-        showMsg('Please log out and log back in, then try again.', 'error');
-      else
-        showMsg(err.message || 'Failed to change email.', 'error');
-    } finally { setEmailSaving(false); }
-  };
-
-  const [showDeleteWarning, setShowDeleteWarning] = useState(false);
 
   if (loading) return (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '60vh' }}>
@@ -241,51 +194,6 @@ const Profile = ({ onProfileUpdate }) => {
         </div>
 
       </div>
-
-      {/* Email Change Modal */}
-      {showEmailModal && (
-        <div className="modal-overlay">
-          <div className="modal card">
-            <div className="modal-header">
-              <h3>Change Email Address</h3>
-              <button className="close-btn" onClick={() => setShowEmailModal(false)}></button>
-            </div>
-            <form onSubmit={handleEmailChange} className="profile-form" style={{ padding: '1.5rem' }}>
-              <div className="profile-field">
-                <label>New Email Address</label>
-                <input type="email" value={newEmail} onChange={e => setNewEmail(e.target.value)} placeholder="Enter new email" required />
-              </div>
-              <div className="profile-field">
-                <label>Current Password <span style={{ opacity: 0.6, fontWeight: 400 }}>(to verify identity)</span></label>
-                <input type="password" value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} placeholder="Enter your current password" required />
-              </div>
-              <button type="submit" className="profile-btn-primary full-width" disabled={emailSaving} style={{ marginTop: '1rem' }}>
-                {emailSaving ? 'Changing…' : 'Confirm Email Change'}
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Balance Warning Modal */}
-      {showDeleteWarning && (
-        <div className="modal-overlay">
-          <div className="modal card">
-            <div className="modal-header">
-              <h3>Action Required</h3>
-              <button className="close-btn" onClick={() => setShowDeleteWarning(false)}></button>
-            </div>
-            <div style={{ padding: '1.5rem', textAlign: 'center' }}>
-              <p style={{ marginBottom: '1.5rem', fontSize: '1.05rem', color: 'var(--text-secondary)' }}>
-                You need transfer the remaining balance before account deletion.
-              </p>
-              <button className="btn btn-primary full-width" onClick={() => navigate('/transfer')}>
-                 Transfer Money
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };
